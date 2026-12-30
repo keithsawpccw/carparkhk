@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>歡樂天地：小丑貝洛機 (PIERROT)</title>
+  <style>
+    :root {
+      --bg-dark: #090b16;
+      --cabinet-red: #6b111c;
+      --cabinet-red-light: #a11a2b;
+      --cabinet-blue: #101d3b;
+      --neon-gold: #ffd447;
+      --neon-cyan: #2cf6ff;
+      --neon-green: #38ff7a;
+      --neon-red: #ff3b5c;
+      --panel-bg: rgba(8, 12, 26, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 0%, #241338 0%, #090b16 65%),
+        linear-gradient(180deg, #0b0d1d, #05060c);
+      color: #fff;
+      font-family: "PingFang HK", "Microsoft JhengHei", "Segoe UI", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .arcade-shell {
+      width: 100%;
+      max-width: 560px;
+      background: linear-gradient(160deg, var(--cabinet-red-light) 0%, var(--cabinet-red) 35%, #3c0810 100%);
+      border-radius: 22px;
+      padding: 12px;
+      border: 4px solid #ffd447;
+      box-shadow:
+        0 0 25px rgba(255, 212, 71, 0.35),
+        0 18px 45px rgba(0, 0, 0, 0.8),
+        inset 0 2px 10px rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .marquee {
+      text-align: center;
+      background: linear-gradient(90deg, #1b0710, #3d0c1c, #1b0710);
+      border: 2px solid var(--neon-gold);
+      border-radius: 12px;
+      padding: 8px 10px;
+      position: relative;
+      box-shadow: inset 0 0 15px rgba(255, 212, 71, 0.25);
+    }
+
+    .marquee-title {
+      margin: 0;
+      font-size: clamp(1.1rem, 4.2vw, 1.5rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--neon-gold);
+      text-shadow: 0 0 10px rgba(255, 212, 71, 0.8), 2px 2px 0 #5b0916;
+    }
+
+    .marquee-sub {
+      font-size: 0.72rem;
+      color: var(--neon-cyan);
+      letter-spacing: 1.5px;
+      margin-top: 2px;
+      text-shadow: 0 0 6px rgba(44, 246, 255, 0.65);
+    }
+
+    .hud-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 2px solid rgba(255, 212, 71, 0.6);
+      border-radius: 12px;
+      padding: 8px 10px;
+      align-items: center;
+    }
+
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-label {
+      font-size: 0.68rem;
+      color: #b8c4e0;
+      letter-spacing: 0.8px;
+      margin-bottom: 2px;
+    }
+
+    .hud-value {
+      font-size: 1.2rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--neon-gold);
+      text-shadow: 0 0 8px rgba(255, 212, 71, 0.6);
+    }
+
+    .hud-value.tickets {
+      color: var(--neon-green);
+      text-shadow: 0 0 8px rgba(56, 255, 122, 0.55);
+    }
+
+    .balls-left {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .coin-pip {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #d4dbe8 38%, #7f8ca3 85%, #485266 100%);
+      border: 1px solid #f5f9ff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .coin-pip.used {
+      opacity: 0.2;
+      transform: scale(0.75);
+      box-shadow: none;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 480 / 640;
+      background: #0a1026;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid #2b3f70;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.5);
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 0.7fr;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 8px;
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      color: #111;
+      transition: transform 0.08s ease, filter 0.15s ease, opacity 0.2s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-coin {
+      background: linear-gradient(180deg, #ffe26a 0%, #f5b400 100%);
+      color: #3d1d00;
+    }
+
+    .btn-drop {
+      background: linear-gradient(180deg, #5cff94 0%, #14b855 100%);
+      color: #042912;
+    }
+
+    .btn-mute {
+      background: linear-gradient(180deg, #4b5d8c 0%, #273457 100%);
+      color: #fff;
+      font-size: 0.85rem;
+    }
+
+    .sub-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      color: #dbe4fa;
+    }
+
+    .mode-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .mode-toggle input {
+      width: 17px;
+      height: 17px;
+      accent-color: #ffd447;
+      cursor: pointer;
+    }
+
+    .status-hint {
+      text-align: right;
+      color: var(--neon-cyan);
+      font-weight: 700;
+      font-size: 0.74rem;
+    }
+
+    .payout-bar {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-size: 0.72rem;
+      color: #ffe39a;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 8px;
+      padding: 5px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="arcade-shell">
+    <div class="marquee">
+      <h1 class="marquee-title">🎪 歡樂天地：小丑貝洛機</h1>
+      <div class="marquee-sub">CLASSIC PIERROT • ONE COIN PER SLOT • 1990s HK ARCADE</div>
+    </div>
+
+    <div class="hud-bar">
+      <div class="hud-item">
+        <div class="hud-label">代幣 COINS</div>
+        <div class="hud-value" id="hudCoins">50</div>
+      </div>
+      <div class="hud-item">
+        <div class="hud-label">獎票 TICKETS</div>
+        <div class="hud-value tickets" id="hudTickets">0</div>
+      </div>
+      <div class="hud-item">
+        <div class="hud-label">本局銀幣</div>
+        <div class="balls-left" id="hudBalls">
+          <div class="coin-pip"></div>
+          <div class="coin-pip"></div>
+          <div class="coin-pip"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-frame" id="canvasFrame">
+      <canvas id="gameCanvas" width="480" height="640"></canvas>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-coin" id="btnPlay">投入代幣 (PLAY)</button>
+      <button class="btn btn-drop" id="btnDrop" disabled>落幣 (DROP / Space)</button>
+      <button class="btn btn-mute" id="btnMute">🔊 音效</button>
+    </div>
+
+    <div class="sub-controls">
+      <label class="mode-toggle" title="開啟後已亮燈格子會保留至下一局，集齊6格贏取100張大獎！">
+        <input type="checkbox" id="chkCarryOver" />
+        <span><strong>連續保留模式</strong> (滿6格 +100票)</span>
+      </label>
+      <div class="status-hint" id="hudState">按「投入代幣」開始</div>
+    </div>
+
+    <div class="payout-bar">
+      <span>1格: <b>2票</b></span>
+      <span>2格: <b>5票</b></span>
+      <span>3格: <b>15票</b> (連成一線 <b>+10票</b>)</span>
+      <span>同格第2枚: <b style="color:#ff5e78">爆格清零</b></span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // --- Constants (Logical Canvas Coordinates 480 x 640) ---
+      const W = 480;
+      const H = 640;
+      const PLAY_LEFT = 30;
+      const PLAY_RIGHT = 450;
+      const PLAY_TOP = 36;
+      const FLOOR_Y = 594;
+      const SLOT_TOP_Y = 514;
+      const SLOT_COUNT = 6;
+      const SLOT_W = (PLAY_RIGHT - PLAY_LEFT) / SLOT_COUNT; // 70px each
+      const COIN_RADIUS = 13.5;
+
+      // Physics constants
+      const GRAVITY = 880;
+      const AIR_DRAG = 0.996;
+      const PEG_RESTITUTION = 0.54;
+      const WALL_RESTITUTION = 0.45;
+      const SLOT_WALL_RESTITUTION = 0.35;
+
+      // Game states
+      const STATE = {
+        IDLE: 'IDLE',
+        READY_TO_DROP: 'READY_TO_DROP',
+        DROPPING: 'DROPPING',
+        SETTLING: 'SETTLING',
+        PAYOUT: 'PAYOUT',
+      };
+
+      // DOM elements
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const hudCoins = document.getElementById('hudCoins');
+      const hudTickets = document.getElementById('hudTickets');
+      const hudBalls = document.getElementById('hudBalls');
+      const hudState = document.getElementById('hudState');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnDrop = document.getElementById('btnDrop');
+      const btnMute = document.getElementById('btnMute');
+      const chkCarryOver = document.getElementById('chkCarryOver');
+
+      // --- Web Audio API Retro Synthesizer ---
+      class ArcadeAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+        tone(freq, type, duration, gainVal = 0.12, slideTo = null, delay = 0) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+          }
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        }
+        playInsertCoin() {
+          this.init();
+          this.tone(1320, 'sine', 0.09, 0.14, null, 0);
+          this.tone(1760, 'sine', 0.24, 0.14, null, 0.08);
+        }
+        playDrop() {
+          this.init();
+          this.tone(620, 'triangle', 0.12, 0.1, 280, 0);
+        }
+        playPegHit(speed = 200) {
+          if (this.muted || !this.ctx) return;
+          const vol = Math.min(0.11, 0.03 + speed / 2800);
+          const pitch = 950 + Math.random() * 550;
+          this.tone(pitch, 'triangle', 0.045, vol, pitch * 0.65, 0);
+        }
+        playValidSlot() {
+          this.init();
+          this.tone(523.25, 'square', 0.09, 0.09, null, 0);
+          this.tone(659.25, 'square', 0.09, 0.09, null, 0.08);
+          this.tone(783.99, 'square', 0.16, 0.11, null, 0.16);
+        }
+        playBust() {
+          this.init();
+          this.tone(160, 'sawtooth', 0.18, 0.14, 95, 0);
+          this.tone(110, 'sawtooth', 0.28, 0.16, 60, 0.16);
+        }
+        playTicketTick(index) {
+          this.init();
+          const f = 880 + (index % 4) * 140;
+          this.tone(f, 'sine', 0.05, 0.09, null, 0);
+        }
+        playJackpot() {
+          this.init();
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          notes.forEach((n, i) => {
+            this.tone(n, 'square', 0.12, 0.11, null, i * 0.09);
+          });
+        }
+      }
+      const audio = new ArcadeAudio();
+
+      // --- Board Geometry (Pegs & Guides) ---
+      const pegs = [];
+      const segments = [];
+
+      function buildBoard() {
+        pegs.length = 0;
+        segments.length = 0;
+
+        // Multi-row staggered classic pin layout
+        const rows = [
+          { y: 170, count: 6, xStart: 95, xEnd: 385, r: 6.5 },
+          { y: 222, count: 7, xStart: 68, xEnd: 412, r: 6.5 },
+          { y: 274, count: 6, xStart: 95, xEnd: 385, r: 7 },
+          { y: 328, count: 7, xStart: 68, xEnd: 412, r: 6.5 },
+          { y: 382, count: 6, xStart: 95, xEnd: 385, r: 7 },
+          { y: 434, count: 7, xStart: 68, xEnd: 412, r: 6.5 },
+          { y: 482, count: 5, xStart: 100, xEnd: 380, r: 6 },
+        ];
+
+        for (const row of rows) {
+          for (let i = 0; i < row.count; i++) {
+            const x = row.xStart + ((row.xEnd - row.xStart) * i) / (row.count - 1);
+            pegs.push({ x, y: row.y, r: row.r, hitFlash: 0 });
+          }
+        }
+
+        // Fixed side deflector ramps to prevent coins getting trapped against outer walls
+        segments.push({ x1: PLAY_LEFT, y1: 150, x2: PLAY_LEFT + 34, y2: 185, r: 3 });
+        segments.push({ x1: PLAY_RIGHT, y1: 150, x2: PLAY_RIGHT - 34, y2: 185, r: 3 });
+        segments.push({ x1: PLAY_LEFT, y1: 300, x2: PLAY_LEFT + 32, y2: 334, r: 3 });
+        segments.push({ x1: PLAY_RIGHT, y1: 300, x2: PLAY_RIGHT - 32, y2: 334, r: 3 });
+
+        // Slot divider vertical fins (5 internal dividers between 6 slots)
+        for (let i = 1; i < SLOT_COUNT; i++) {
+          const sx = PLAY_LEFT + i * SLOT_W;
+          segments.push({ x1: sx, y1: SLOT_TOP_Y, x2: sx, y2: FLOOR_Y, r: 3.5 });
+          // Small top cap peg on each divider for lively bounce
+          pegs.push({ x: sx, y: SLOT_TOP_Y, r: 5.5, hitFlash: 0, isCap: true });
+        }
+      }
+      buildBoard();
+
+      // --- Game State ---
+      let state = STATE.IDLE;
+      let totalCoins = 50;
+      let totalTickets = 0;
+      let ballsRemaining = 0;
+      let carryOverMode = false;
+
+      // Dispenser (Pierrot / Clown nozzle moving horizontally)
+      const dispenser = {
+        x: W / 2,
+        y: 88,
+        dir: 1,
+        speed: 145,
+        minX: PLAY_LEFT + 28,
+        maxX: PLAY_RIGHT - 28,
+      };
+
+      // Active coin in play & settled coins visual list
+      let activeCoin = null;
+      const settledCoins = [];
+      const particles = [];
+      const floatTexts = [];
+
+      // 6 collection slots: status 'EMPTY' | 'VALID' | 'BUSTED'
+      const slots = Array.from({ length: SLOT_COUNT }, (_, idx) => ({
+        index: idx,
+        x: PLAY_LEFT + idx * SLOT_W,
+        w: SLOT_W,
+        status: 'EMPTY',
+        flashTimer: 0,
+      }));
+
+      let settleTimer = 0;
+      let marqueeTime = 0;
+      let payoutBanner = null;
+
+      // --- Helper Functions ---
+      function updateHUD() {
+        hudCoins.textContent = totalCoins;
+        hudTickets.textContent = totalTickets;
+        const pips = hudBalls.querySelectorAll('.coin-pip');
+        pips.forEach((pip, i) => {
+          if (i < ballsRemaining) pip.classList.remove('used');
+          else pip.classList.add('used');
+        });
+
+        btnPlay.disabled = !(state === STATE.IDLE && totalCoins > 0);
+        btnDrop.disabled = state !== STATE.READY_TO_DROP;
+
+        if (state === STATE.IDLE) {
+          hudState.textContent = totalCoins > 0 ? '按「投入代幣」開始' : '代幣已用完，請重新整理';
+        } else if (state === STATE.READY_TO_DROP) {
+          hudState.textContent = '按 Space 或點擊畫面落幣！';
+        } else if (state === STATE.DROPPING) {
+          hudState.textContent = '銀幣彈跳中...';
+        } else if (state === STATE.SETTLING) {
+          hudState.textContent = '結算獎票中...';
+        } else if (state === STATE.PAYOUT) {
+          hudState.textContent = '派彩完成！';
+        }
+      }
+
+      function addFloatText(x, y, text, color = '#ffd447', size = 20) {
+        floatTexts.push({ x, y, text, color, size, life: 1.15, maxLife: 1.15 });
+      }
+
+      function spawnSparks(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 170;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 40,
+            r: 2 + Math.random() * 3,
+            color,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8,
+          });
+        }
+      }
+
+      function resetSlotsIfNeeded() {
+        settledCoins.length = 0;
+        if (!carryOverMode) {
+          for (const s of slots) {
+            s.status = 'EMPTY';
+            s.flashTimer = 0;
+          }
+        } else {
+          // Keep VALID slots; reset BUSTED back to EMPTY for the new round
+          for (const s of slots) {
+            if (s.status === 'BUSTED') s.status = 'EMPTY';
+            s.flashTimer = 0;
+          }
+        }
+      }
+
+      function startGame() {
+        if (state !== STATE.IDLE || totalCoins <= 0) return;
+        audio.playInsertCoin();
+        totalCoins -= 1;
+        ballsRemaining = 3;
+        payoutBanner = null;
+        resetSlotsIfNeeded();
+        state = STATE.READY_TO_DROP;
+        updateHUD();
+      }
+
+      function dropCoin() {
+        if (state !== STATE.READY_TO_DROP || ballsRemaining <= 0) return;
+        audio.playDrop();
+        ballsRemaining -= 1;
+        activeCoin = {
+          x: dispenser.x,
+          y: dispenser.y + 26,
+          vx: dispenser.dir * 26 + (Math.random() - 0.5) * 18,
+          vy: 25,
+          r: COIN_RADIUS,
+          angle: 0,
+          spin: (Math.random() - 0.5) * 4,
+          stuckTime: 0,
+          hitCooldown: 0,
+        };
+        state = STATE.DROPPING;
+        updateHUD();
+      }
+
+      function handleCoinInSlot(slotIndex) {
+        const slot = slots[slotIndex];
+        const cx = slot.x + slot.w / 2;
+        if (slot.status === 'EMPTY') {
+          slot.status = 'VALID';
+          slot.flashTimer = 0.7;
+          audio.playValidSlot();
+          spawnSparks(cx, SLOT_TOP_Y + 25, '#38ff7a', 18);
+          addFloatText(cx, SLOT_TOP_Y - 12, '亮燈! ✓', '#38ff7a', 19);
+        } else if (slot.status === 'VALID') {
+          slot.status = 'BUSTED';
+          slot.flashTimer = 1.0;
+          audio.playBust();
+          spawnSparks(cx, SLOT_TOP_Y + 25, '#ff3b5c', 22);
+          addFloatText(cx, SLOT_TOP_Y - 12, '爆格 BUST! ✗', '#ff3b5c', 19);
+        } else {
+          // Already busted in this round
+          slot.flashTimer = 0.6;
+          audio.playBust();
+          addFloatText(cx, SLOT_TOP_Y - 12, '已爆格', '#ff7b93', 16);
+        }
+
+        // Visual settled coin inside the slot
+        const existingInSlot = settledCoins.filter((c) => c.slotIndex === slotIndex).length;
+        settledCoins.push({
+          slotIndex,
+          x: cx + (Math.random() - 0.5) * 14,
+          y: FLOOR_Y - COIN_RADIUS - 3 - existingInSlot * 8,
+          r: COIN_RADIUS,
+          angle: (Math.random() - 0.5) * 0.6,
+          busted: slot.status === 'BUSTED',
+        });
+
+        activeCoin = null;
+
+        if (ballsRemaining > 0) {
+          state = STATE.READY_TO_DROP;
+          updateHUD();
+        } else {
+          state = STATE.SETTLING;
+          settleTimer = 0.8;
+          updateHUD();
+        }
+      }
+
+      function hasThreeInARow() {
+        for (let i = 0; i <= SLOT_COUNT - 3; i++) {
+          if (
+            slots[i].status === 'VALID' &&
+            slots[i + 1].status === 'VALID' &&
+            slots[i + 2].status === 'VALID'
+          ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function settleRound() {
+        const validCount = slots.filter((s) => s.status === 'VALID').length;
+        let reward = 0;
+        let detail = '';
+
+        if (carryOverMode && validCount === SLOT_COUNT) {
+          reward = 100;
+          detail = '🎉 JACKPOT！填滿6格 +100票！';
+          audio.playJackpot();
+          spawnSparks(W / 2, 310, '#ffd447', 40);
+          // Reset all slots after hitting 6-slot jackpot
+          for (const s of slots) s.status = 'EMPTY';
+        } else if (carryOverMode) {
+          if (validCount === 0) {
+            reward = 0;
+            detail = '0 格有效 • 沒有獎票';
+          } else if (validCount === 1) {
+            reward = 2;
+            detail = '1 格亮燈 • +2 票';
+          } else if (validCount === 2) {
+            reward = 5;
+            detail = '2 格亮燈 • +5 票';
+          } else if (validCount >= 3) {
+            const lineBonus = hasThreeInARow() ? 10 : 0;
+            reward = 15 + lineBonus;
+            detail = lineBonus
+              ? `${validCount} 格亮燈 + 3連星 • +${reward} 票`
+              : `${validCount} 格亮燈 • +${reward} 票`;
+          }
+        } else {
+          if (validCount === 1) {
+            reward = 2;
+            detail = '1 格亮燈 • +2 獎票';
+          } else if (validCount === 2) {
+            reward = 5;
+            detail = '2 格亮燈 • +5 獎票';
+          } else if (validCount === 3) {
+            const lineBonus = hasThreeInARow() ? 10 : 0;
+            reward = 15 + lineBonus;
+            detail = lineBonus
+              ? '3 格連成一線！15+10 = +25 獎票！'
+              : '3 格亮燈！+15 獎票！';
+          } else {
+            reward = 0;
+            detail = '0 格有效 • 再接再厲！';
+          }
+        }
+
+        payoutBanner = {
+          reward,
+          detail,
+          timer: 2.2,
+        };
+
+        if (reward > 0 && !(carryOverMode && validCount === SLOT_COUNT)) {
+          // Animated ticket payout ticks
+          const steps = Math.min(reward, 10);
+          for (let i = 0; i < steps; i++) {
+            setTimeout(() => audio.playTicketTick(i), i * 65);
+          }
+        }
+
+        totalTickets += reward;
+        state = STATE.PAYOUT;
+        updateHUD();
+
+        setTimeout(() => {
+          if (state === STATE.PAYOUT) {
+            state = STATE.IDLE;
+            updateHUD();
+          }
+        }, 1600);
+      }
+
+      // --- Collision Helpers ---
+      function collideCirclePeg(coin, peg) {
+        const dx = coin.x - peg.x;
+        const dy = coin.y - peg.y;
+        const distSq = dx * dx + dy * dy;
+        const minDist = coin.r + peg.r;
+        if (distSq < minDist * minDist && distSq > 0.0001) {
+          const dist = Math.sqrt(distSq);
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = minDist - dist;
+
+          coin.x += nx * overlap;
+          coin.y += ny * overlap;
+
+          const vn = coin.vx * nx + coin.vy * ny;
+          if (vn < 0) {
+            const bounce = -(1 + PEG_RESTITUTION) * vn;
+            coin.vx += bounce * nx;
+            coin.vy += bounce * ny;
+            // Subtle chaotic arcade nudge on nearly vertical bounces
+            if (Math.abs(nx) < 0.08) {
+              coin.vx += (Math.random() - 0.5) * 45;
+            }
+            coin.spin = (Math.random() - 0.5) * 10;
+            peg.hitFlash = 1;
+            if (coin.hitCooldown <= 0) {
+              audio.playPegHit(Math.abs(vn));
+              coin.hitCooldown = 0.035;
+            }
+          }
+        }
+      }
+
+      function collideCircleSegment(coin, seg) {
+        const vx = seg.x2 - seg.x1;
+        const vy = seg.y2 - seg.y1;
+        const lenSq = vx * vx + vy * vy;
+        let t = 0;
+        if (lenSq > 0) {
+          t = ((coin.x - seg.x1) * vx + (coin.y - seg.y1) * vy) / lenSq;
+          t = Math.max(0, Math.min(1, t));
+        }
+        const closestX = seg.x1 + t * vx;
+        const closestY = seg.y1 + t * vy;
+
+        const dx = coin.x - closestX;
+        const dy = coin.y - closestY;
+        const distSq = dx * dx + dy * dy;
+        const minDist = coin.r + seg.r;
+
+        if (distSq < minDist * minDist && distSq > 0.0001) {
+          const dist = Math.sqrt(distSq);
+          const nx = dx / dist;
+          const ny = dy / dist;
+          coin.x += nx * (minDist - dist);
+          coin.y += ny * (minDist - dist);
+
+          const vn = coin.vx * nx + coin.vy * ny;
+          if (vn < 0) {
+            const bounce = -(1 + SLOT_WALL_RESTITUTION) * vn;
+            coin.vx += bounce * nx;
+            coin.vy += bounce * ny;
+          }
+        }
+      }
+
+      // --- Update Loop ---
+      function update(dt) {
+        marqueeTime += dt;
+
+        // Dispenser moves back and forth
+        dispenser.x += dispenser.dir * dispenser.speed * dt;
+        if (dispenser.x <= dispenser.minX) {
+          dispenser.x = dispenser.minX;
+          dispenser.dir = 1;
+        } else if (dispenser.x >= dispenser.maxX) {
+          dispenser.x = dispenser.maxX;
+          dispenser.dir = -1;
+        }
+
+        // Decay peg & slot flashes
+        for (const peg of pegs) {
+          if (peg.hitFlash > 0) peg.hitFlash = Math.max(0, peg.hitFlash - dt * 5);
+        }
+        for (const slot of slots) {
+          if (slot.flashTimer > 0) slot.flashTimer = Math.max(0, slot.flashTimer - dt);
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.vy += 420 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update floating texts
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const ft = floatTexts[i];
+          ft.life -= dt;
+          ft.y -= 34 * dt;
+          if (ft.life <= 0) floatTexts.splice(i, 1);
+        }
+
+        if (payoutBanner) {
+          payoutBanner.timer -= dt;
+          if (payoutBanner.timer <= 0) payoutBanner = null;
+        }
+
+        // Physics sub-steps for crisp, stable collisions
+        if (state === STATE.DROPPING && activeCoin) {
+          const subSteps = 3;
+          const subDt = dt / subSteps;
+
+          for (let s = 0; s < subSteps; s++) {
+            activeCoin.vy += GRAVITY * subDt;
+            activeCoin.vx *= Math.pow(AIR_DRAG, subSteps);
+            activeCoin.x += activeCoin.vx * subDt;
+            activeCoin.y += activeCoin.vy * subDt;
+            activeCoin.angle += activeCoin.spin * subDt;
+            activeCoin.hitCooldown = Math.max(0, activeCoin.hitCooldown - subDt);
+
+            // Side wall collisions
+            if (activeCoin.x - activeCoin.r < PLAY_LEFT) {
+              activeCoin.x = PLAY_LEFT + activeCoin.r;
+              activeCoin.vx = Math.abs(activeCoin.vx) * WALL_RESTITUTION;
+            } else if (activeCoin.x + activeCoin.r > PLAY_RIGHT) {
+              activeCoin.x = PLAY_RIGHT - activeCoin.r;
+              activeCoin.vx = -Math.abs(activeCoin.vx) * WALL_RESTITUTION;
+            }
+
+            // Peg collisions
+            for (const peg of pegs) {
+              collideCirclePeg(activeCoin, peg);
+            }
+
+            // Deflector & slot divider collisions
+            for (const seg of segments) {
+              collideCircleSegment(activeCoin, seg);
+            }
+
+            // Slot floor check
+            if (activeCoin.y + activeCoin.r >= FLOOR_Y) {
+              const clampedX = Math.max(PLAY_LEFT + 1, Math.min(PLAY_RIGHT - 1, activeCoin.x));
+              const slotIdx = Math.floor((clampedX - PLAY_LEFT) / SLOT_W);
+              handleCoinInSlot(Math.max(0, Math.min(SLOT_COUNT - 1, slotIdx)));
+              break;
+            }
+          }
+
+          // Anti-stuck detection
+          if (activeCoin) {
+            const speed = Math.hypot(activeCoin.vx, activeCoin.vy);
+            if (speed < 28) {
+              activeCoin.stuckTime += dt;
+              if (activeCoin.stuckTime > 1.0) {
+                activeCoin.vx += (Math.random() > 0.5 ? 1 : -1) * 95;
+                activeCoin.vy -= 45;
+                activeCoin.stuckTime = 0;
+              }
+            } else {
+              activeCoin.stuckTime = 0;
+            }
+          }
+        }
+
+        if (state === STATE.SETTLING) {
+          settleTimer -= dt;
+          if (settleTimer <= 0) {
+            settleRound();
+          }
+        }
+      }
+
+      // --- Rendering ---
+      function drawSilverCoin(x, y, r, angle = 0, dimmed = false) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        if (dimmed) ctx.globalAlpha = 0.5;
+
+        // Outer shadow
+        ctx.beginPath();
+        ctx.arc(0, 2, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fill();
+
+        // Metallic silver gradient
+        const grad = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.35, '#e2e8f2');
+        grad.addColorStop(0.75, '#99a6bd');
+        grad.addColorStop(1, '#58647a');
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#f8fbff';
+        ctx.stroke();
+
+        // Inner stamped ring
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.66, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(85, 98, 120, 0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Center star / emblem
+        ctx.fillStyle = '#5f6f8a';
+        ctx.font = `bold ${Math.round(r * 0.9)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★', 0, 1);
+
+        ctx.restore();
+      }
+
+      function drawMarqueeLights() {
+        const bulbCountX = 14;
+        const bulbCountY = 18;
+        const phase = Math.floor(marqueeTime * 5);
+
+        const drawBulb = (x, y, idx) => {
+          const lit = (idx + phase) % 3 === 0;
+          ctx.beginPath();
+          ctx.arc(x, y, lit ? 5 : 4, 0, Math.PI * 2);
+          ctx.fillStyle = lit ? '#ffe66d' : '#5e4312';
+          if (lit) {
+            ctx.shadowColor = '#ffd447';
+            ctx.shadowBlur = 10;
+          } else {
+            ctx.shadowBlur = 0;
+          }
+          ctx.fill();
+        };
+
+        for (let i = 0; i < bulbCountX; i++) {
+          const x = 16 + ((W - 32) * i) / (bulbCountX - 1);
+          drawBulb(x, 14, i);
+          drawBulb(x, H - 14, i + 1);
+        }
+        for (let i = 1; i < bulbCountY - 1; i++) {
+          const y = 14 + ((H - 28) * i) / (bulbCountY - 1);
+          drawBulb(14, y, i);
+          drawBulb(W - 14, y, i + 2);
+        }
+        ctx.shadowBlur = 0;
+      }
+
+      function drawPierrotDispenser() {
+        const x = dispenser.x;
+        const y = dispenser.y;
+
+        // Track rail
+        ctx.strokeStyle = '#334c80';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(PLAY_LEFT + 14, y - 24);
+        ctx.lineTo(PLAY_RIGHT - 14, y - 24);
+        ctx.stroke();
+
+        // Clown hat & head carriage
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Hat
+        ctx.fillStyle = '#e62e4d';
+        ctx.beginPath();
+        ctx.moveTo(-20, -14);
+        ctx.lineTo(0, -40);
+        ctx.lineTo(20, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ffd447';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Hat pom-pom
+        ctx.fillStyle = '#ffd447';
+        ctx.beginPath();
+        ctx.arc(0, -40, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Face
+        ctx.fillStyle = '#fff5e6';
+        ctx.beginPath();
+        ctx.arc(0, -4, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#2d3b5c';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Eyes & Red nose
+        ctx.fillStyle = '#1b2438';
+        ctx.beginPath();
+        ctx.arc(-6, -7, 2.6, 0, Math.PI * 2);
+        ctx.arc(6, -7, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ff2b4a';
+        ctx.beginPath();
+        ctx.arc(0, -1, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Drop chute
+        ctx.fillStyle = '#ffd447';
+        ctx.fillRect(-10, 11, 20, 9);
+
+        // Preview coin when ready to drop
+        if (state === STATE.READY_TO_DROP) {
+          drawSilverCoin(0, 26, COIN_RADIUS * 0.92, marqueeTime * 1.5);
+        }
+
+        ctx.restore();
+      }
+
+      function drawBoard() {
+        // Playfield background
+        const bgGrad = ctx.createLinearGradient(0, PLAY_TOP, 0, H);
+        bgGrad.addColorStop(0, '#0f1c40');
+        bgGrad.addColorStop(0.55, '#13214a');
+        bgGrad.addColorStop(1, '#091026');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(PLAY_LEFT, PLAY_TOP, PLAY_RIGHT - PLAY_LEFT, FLOOR_Y - PLAY_TOP);
+
+        // Subtle retro sunburst lines
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 212, 71, 0.045)';
+        ctx.lineWidth = 10;
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(W / 2, 130);
+          ctx.lineTo(W / 2 + i * 115, FLOOR_Y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Playfield outer border walls
+        ctx.strokeStyle = '#ffd447';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(PLAY_LEFT, PLAY_TOP, PLAY_RIGHT - PLAY_LEFT, FLOOR_Y - PLAY_TOP);
+
+        // Side deflectors and slot divider fins
+        ctx.lineCap = 'round';
+        for (const seg of segments) {
+          ctx.strokeStyle = '#d4e1ff';
+          ctx.lineWidth = seg.r * 2;
+          ctx.beginPath();
+          ctx.moveTo(seg.x1, seg.y1);
+          ctx.lineTo(seg.x2, seg.y2);
+          ctx.stroke();
+        }
+
+        // Pegs
+        for (const peg of pegs) {
+          const glow = peg.hitFlash > 0;
+          ctx.beginPath();
+          ctx.arc(peg.x, peg.y, peg.r, 0, Math.PI * 2);
+          if (glow) {
+            ctx.fillStyle = '#fff59d';
+            ctx.shadowColor = '#ffd447';
+            ctx.shadowBlur = 14;
+          } else {
+            ctx.fillStyle = peg.isCap ? '#ffd447' : '#85a6ff';
+            ctx.shadowBlur = 0;
+          }
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.beginPath();
+          ctx.arc(peg.x - peg.r * 0.3, peg.y - peg.r * 0.3, peg.r * 0.3, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.fill();
+        }
+      }
+
+      function drawSlots() {
+        for (const slot of slots) {
+          const cx = slot.x + slot.w / 2;
+          let fillColor = 'rgba(255,255,255,0.03)';
+          let labelText = `${slot.index + 1}`;
+          let labelColor = '#93a5cc';
+
+          if (slot.status === 'VALID') {
+            fillColor = slot.flashTimer > 0 ? 'rgba(56,255,122,0.45)' : 'rgba(56,255,122,0.22)';
+            labelText = '亮燈 ✓';
+            labelColor = '#38ff7a';
+          } else if (slot.status === 'BUSTED') {
+            const blink = Math.floor(marqueeTime * 10) % 2 === 0;
+            fillColor = slot.flashTimer > 0 && blink ? 'rgba(255,59,92,0.65)' : 'rgba(255,59,92,0.22)';
+            labelText = '爆格 ✗';
+            labelColor = '#ff5470';
+          }
+
+          // Slot inner glow zone
+          ctx.fillStyle = fillColor;
+          ctx.fillRect(slot.x + 2, SLOT_TOP_Y + 2, slot.w - 4, FLOOR_Y - SLOT_TOP_Y - 4);
+
+          // Slot base lamp strip
+          ctx.fillStyle =
+            slot.status === 'VALID' ? '#38ff7a' : slot.status === 'BUSTED' ? '#ff3b5c' : '#24345c';
+          ctx.fillRect(slot.x + 4, FLOOR_Y + 4, slot.w - 8, 18);
+
+          // Status text
+          ctx.fillStyle = slot.status === 'EMPTY' ? '#b8c8eb' : '#08101c';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, cx, FLOOR_Y + 13);
+
+          // Slot number above floor inside slot
+          if (slot.status === 'EMPTY') {
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            ctx.font = 'bold 26px sans-serif';
+            ctx.fillText(String(slot.index + 1), cx, SLOT_TOP_Y + 42);
+          } else {
+            ctx.fillStyle = labelColor;
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText(slot.status === 'VALID' ? 'VALID' : 'BUST', cx, SLOT_TOP_Y + 20);
+          }
+        }
+
+        // Settled coins inside slots
+        for (const c of settledCoins) {
+          drawSilverCoin(c.x, c.y, c.r, c.angle, c.busted);
+        }
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#070c1e';
+        ctx.fillRect(0, 0, W, H);
+
+        drawBoard();
+        drawSlots();
+        drawPierrotDispenser();
+
+        if (activeCoin) {
+          drawSilverCoin(activeCoin.x, activeCoin.y, activeCoin.r, activeCoin.angle);
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating Texts
+        for (const ft of floatTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.font = `900 ${ft.size}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        // Payout Banner Overlay
+        if (payoutBanner) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(6, 10, 26, 0.88)';
+          ctx.strokeStyle = payoutBanner.reward > 0 ? '#ffd447' : '#ff3b5c';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(60, 250, W - 120, 110, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = payoutBanner.reward > 0 ? '#ffd447' : '#ff5e78';
+          ctx.font = '900 28px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            payoutBanner.reward > 0 ? `+${payoutBanner.reward} 張獎票!` : '本局 0 票',
+            W / 2,
+            296
+          );
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 15px sans-serif';
+          ctx.fillText(payoutBanner.detail, W / 2, 330);
+          ctx.restore();
+        }
+
+        drawMarqueeLights();
+      }
+
+      // --- Main Animation Loop (dt clamped for consistent physics) ---
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // --- Input Events ---
+      btnPlay.addEventListener('click', () => startGame());
+      btnDrop.addEventListener('click', () => dropCoin());
+
+      btnMute.addEventListener('click', () => {
+        const muted = audio.toggleMute();
+        btnMute.textContent = muted ? '🔇 靜音' : '🔊 音效';
+      });
+
+      chkCarryOver.addEventListener('change', (e) => {
+        carryOverMode = e.target.checked;
+        if (!carryOverMode && state === STATE.IDLE) {
+          for (const s of slots) s.status = 'EMPTY';
+          settledCoins.length = 0;
+        }
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (state === STATE.READY_TO_DROP) {
+          dropCoin();
+        } else if (state === STATE.IDLE && totalCoins > 0) {
+          startGame();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (state === STATE.READY_TO_DROP) {
+            dropCoin();
+          } else if (state === STATE.IDLE && totalCoins > 0) {
+            startGame();
+          }
+        }
+      });
+
+      updateHUD();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
